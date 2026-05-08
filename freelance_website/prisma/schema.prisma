@@ -1,0 +1,110 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Lead {
+  id         String     @id @default(cuid())
+  firstName  String
+  lastName   String
+  email      String
+  phone      String?
+  service    String?
+  location   String?
+  timePreference String?
+  source     String?
+  message    String?
+  status     String     @default("new")
+  appointmentDate DateTime?
+  appointmentTime String?
+  reminder48Sent  Boolean  @default(false)
+  reminder2Sent   Boolean  @default(false)
+  reviewRequestSent Boolean @default(false)
+  reviewRequestSentAt DateTime?
+  followUpSent    Boolean @default(false)
+  followUpSentAt  DateTime?
+  nurture7Sent    Boolean @default(false)
+  nurture14Sent   Boolean @default(false)
+  nurture21Sent   Boolean @default(false)
+  createdAt  DateTime   @default(now())
+  emailsSent EmailLog[]
+
+  @@index([email])
+  @@index([createdAt])
+}
+
+model WaitlistEntry {
+  id        String   @id @default(cuid())
+  firstName String
+  email     String
+  location  String   @default("kingswood")
+  notified  Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([email])
+}
+
+model Testimonial {
+  id          String   @id @default(cuid())
+  patientName String
+  condition   String
+  rating      Int      @default(5)
+  quote       String
+  approved    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+}
+
+model TeamMember {
+  id          String   @id @default(cuid())
+  name        String
+  title       String
+  credentials String
+  bio         String
+  photoUrl    String?
+  order       Int      @default(0)
+  active      Boolean  @default(true)
+}
+
+model BlogPost {
+  id          String    @id @default(cuid())
+  title       String
+  slug        String    @unique
+  excerpt     String
+  content     String
+  category    String
+  published   Boolean   @default(false)
+  publishedAt DateTime?
+  seoTitle    String?
+  seoDesc     String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([slug])
+}
+
+model SiteSetting {
+  id              String   @id @default(cuid())
+  offerExpiryDate String
+  spotsRemaining  Int      @default(20)
+  phoneNumber     String   @default("02 4789 1234")
+  showCountdown   Boolean  @default(true)
+  testMode        Boolean  @default(true)
+  updatedAt       DateTime @updatedAt
+}
+
+model EmailLog {
+  id     String   @id @default(cuid())
+  leadId String?
+  lead   Lead?    @relation(fields: [leadId], references: [id])
+  type   String
+  to     String
+  subject String
+  sentAt DateTime @default(now())
+  status String   @default("sent")
+  actualRecipient String?
+  testRecipient   String?
+  isTestMode      Boolean @default(false)
+}
