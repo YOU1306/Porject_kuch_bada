@@ -2,20 +2,38 @@
 
 /* ============================================
    DESIGN TOKENS — Penrith Exercise Physiology
+   MODIFIED FOR BOOKING/FORM FIX - Professional healthcare color palette
    ============================================ */
 @theme inline {
-  --color-primary: #1B4F72;
-  --color-primary-dark: #153d59;
-  --color-primary-light: #2471a3;
-  --color-accent: #2ECC71;
-  --color-accent-dark: #27ae60;
-  --color-warm: #F39C12;
-  --color-warm-dark: #d68910;
-  --color-dark: #0D1B2A;
-  --color-light-bg: #F8FBFF;
+  /* Primary - Trustworthy Healthcare Blue */
+  --color-primary: #0F4C81;
+  --color-primary-dark: #0A365C;
+  --color-primary-light: #1E6BA3;
+  --color-primary-soft: #E8F4FC;
+  
+  /* Accent - Energetic but professional Teal/Cyan */
+  --color-accent: #00B4D8;
+  --color-accent-dark: #0096C7;
+  --color-accent-light: #48CAE4;
+  
+  /* Warm - Friendly Coral/Orange for CTAs */
+  --color-warm: #FF6B6B;
+  --color-warm-dark: #EE5A5A;
+  --color-warm-soft: #FFE5E5;
+  
+  /* Dark - Deep Navy for text and backgrounds */
+  --color-dark: #1A1A2E;
+  --color-dark-soft: #16213E;
+  
+  /* Light backgrounds - Clean whites and soft grays */
+  --color-light-bg: #FAFBFC;
   --color-surface: #FFFFFF;
-  --color-muted: #6B7C8F;
-  --color-muted-light: #94a3b8;
+  --color-cream: #F5F7FA;
+  
+  /* Muted text - Sophisticated gray tones */
+  --color-muted: #5A6C7D;
+  --color-muted-light: #8B9AA8;
+  --color-muted-dark: #4A5568;
 
   --font-display: "Playfair Display", serif;
   --font-body: "DM Sans", sans-serif;

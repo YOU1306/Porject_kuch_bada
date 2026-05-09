@@ -1,10 +1,11 @@
+// MODIFIED FOR BOOKING/FORM FIX - Better color coordination for dark variant
 import { Shield } from 'lucide-react'
 
 const badges = [
-  { label: 'Medicare Accepted', color: 'bg-primary/10 text-primary' },
-  { label: 'NDIS Registered', color: 'bg-accent/10 text-accent-dark' },
-  { label: 'Workers Comp', color: 'bg-warm/10 text-warm-dark' },
-  { label: 'Private Health', color: 'bg-primary/10 text-primary' },
+  { label: 'Medicare Accepted', lightColor: 'bg-[#0F4C81]/10 text-[#0F4C81]', darkColor: 'bg-[#00B4D8]/20 text-[#48CAE4]' },
+  { label: 'NDIS Registered', lightColor: 'bg-[#00B4D8]/10 text-[#0096C7]', darkColor: 'bg-[#00B4D8]/20 text-[#48CAE4]' },
+  { label: 'Workers Comp', lightColor: 'bg-[#FF6B6B]/10 text-[#EE5A5A]', darkColor: 'bg-[#FF6B6B]/20 text-[#FF8E53]' },
+  { label: 'Private Health', lightColor: 'bg-[#0F4C81]/10 text-[#0F4C81]', darkColor: 'bg-[#00B4D8]/20 text-[#48CAE4]' },
 ]
 
 export function TrustBadges({ variant = 'light' }: { variant?: 'light' | 'dark' }) {
@@ -15,8 +16,8 @@ export function TrustBadges({ variant = 'light' }: { variant?: 'light' | 'dark' 
           key={badge.label}
           className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold ${
             variant === 'dark'
-              ? 'bg-white/10 text-white/90'
-              : badge.color
+              ? `${badge.darkColor} border border-white/10`
+              : badge.lightColor
           }`}
         >
           <Shield className="w-3.5 h-3.5" />

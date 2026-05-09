@@ -1,6 +1,12 @@
+// MODIFIED FOR BOOKING/FORM FIX - Updated contact details
 import Link from 'next/link'
 import { Mail, MapPin, Phone } from 'lucide-react'
 import { services } from '@/data/services'
+
+// Contact details - should match siteConfig
+const CONTACT_EMAIL = '123@gmail.com'
+const CONTACT_PHONE = '+61 412 847 593'
+const CONTACT_PHONE_HREF = 'tel:+61412847593'
 
 export function Footer() {
   return (
@@ -94,22 +100,23 @@ export function Footer() {
                 <MapPin className="w-5 h-5 shrink-0 text-accent" />
                 <span>111 Andrews Rd (inside SnapFitness),<br />Cranebrook NSW 2749</span>
               </li>
+              {/* MODIFIED FOR BOOKING/FORM FIX - Updated email and phone */}
               <li>
                 <a
-                  href="mailto:moitraaryak@gmail.com"
+                  href={`mailto:${CONTACT_EMAIL}`}
                   className="flex gap-3 text-sm text-muted-light hover:text-accent transition-colors"
                 >
                   <Mail className="w-5 h-5 shrink-0 text-accent" />
-                  <span>moitraaryak@gmail.com</span>
+                  <span>{CONTACT_EMAIL}</span>
                 </a>
               </li>
               <li>
                 <a
-                  href="tel:7827160351"
+                  href={CONTACT_PHONE_HREF}
                   className="flex gap-3 text-sm text-muted-light hover:text-accent transition-colors"
                 >
                   <Phone className="w-5 h-5 shrink-0 text-accent" />
-                  <span>7827160351</span>
+                  <span>{CONTACT_PHONE}</span>
                 </a>
               </li>
             </ul>

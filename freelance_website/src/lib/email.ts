@@ -1,4 +1,6 @@
 import { prisma } from './prisma'
+import { siteConfig, emailConfig, adminConfig } from './config'
+import { logger } from './logger'
 
 export async function sendEmail({
   to,
@@ -13,7 +15,7 @@ export async function sendEmail({
 
   try {
     // 1. Check Global Test Mode Constraints
-    let isTestModeActive = process.env.TEST_MODE === 'true'
+    let isTestModeActive = emailConfig.isTestMode()
 
     // Verify DB override if available
     try {
@@ -22,7 +24,11 @@ export async function sendEmail({
         isTestModeActive = settings.testMode
       }
     } catch (dbError) {
-      console.warn('Could not contact DB for SiteSetting testMode override.', dbError)
+      logger.warn({ 
+        context: 'email_send', 
+        message: 'Could not contact DB for SiteSetting testMode override.', 
+        error: dbError 
+      })
     }
 
     let finalTo = to
@@ -30,8 +36,8 @@ export async function sendEmail({
     let finalHtml = html
 
     if (isTestModeActive) {
-      console.log('TEST MODE ACTIVE - Routing Email to developer email')
-      finalTo = 'moitraaryak@gmail.com'
+      logger.info({ context: 'email_send', message: 'TEST MODE ACTIVE - Routing Email to admin' })
+      finalTo = adminConfig.adminEmail()
       finalSubject = `[TEST MODE] ${subject}`
       finalHtml = `<div style="background:#ffeb3b;padding:10px;margin-bottom:20px;font-weight:bold;">
         [TEST MODE] Intended recipient: ${to}
@@ -39,21 +45,33 @@ export async function sendEmail({
     }
 
     if (!apiKey) {
-      console.log(`[EMAIL STUB] To: ${finalTo}, Subject: ${finalSubject}`)
+      logger.info({ 
+        context: 'email_send', 
+        message: `[EMAIL STUB] To: ${finalTo}, Subject: ${finalSubject}` 
+      })
       return { success: true, stub: true, isTestMode: isTestModeActive, finalTo }
     }
 
     const { Resend } = await import('resend')
     const resend = new Resend(apiKey)
     const data = await resend.emails.send({
-      from: 'Penrith Exercise Physiology <moitraaryak@gmail.com>', // Using developer mail per requirements
+      from: `${emailConfig.fromName} <${emailConfig.fromEmail()}>`,
       to: finalTo,
       subject: finalSubject,
       html: finalHtml,
+      replyTo: emailConfig.replyTo,
     })
+    
+    logger.info({ 
+      context: 'email_send', 
+      message: 'Email sent successfully',
+      to: finalTo,
+      subject: finalSubject 
+    })
+    
     return { success: true, data, isTestMode: isTestModeActive, finalTo }
   } catch (error) {
-    console.error('Email send error:', error)
+    logger.error({ err: error, context: 'email_send' })
     return { success: false, error }
   }
 }
@@ -158,7 +176,16 @@ export function getAbandonedFollowupEmail(firstName: string, service?: string) {
   }
 }
 
-export function getAdminWeeklyDigestEmail(stats: any) {
+interface WeeklyStats {
+  newEnquiries: number
+  appointmentsBooked: number
+  waitlistTotal: number
+  spotsRemaining: number
+  reviewsSent: number
+  topService: string | null
+}
+
+export function getAdminWeeklyDigestEmail(stats: WeeklyStats) {
   return {
     subject: "📊 Weekly Report — Penrith Exercise Physiology",
     html: `

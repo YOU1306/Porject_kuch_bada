@@ -41,7 +41,7 @@ export const logRequest = (
 
 export const logError = (
   error: Error | unknown,
-  context?: Record<string, any>
+  context?: Record<string, unknown>
 ) => {
   logger.error({
     type: 'error',

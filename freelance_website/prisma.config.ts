@@ -1,7 +1,11 @@
-import { defineConfig } from 'prisma/config'
+/**
+ * Prisma Configuration
+ * Note: Prisma 7 uses environment variables directly.
+ * This file is kept for backward compatibility but is not actively used.
+ * DATABASE_URL should be set in your .env file.
+ */
 
-export default defineConfig({
-  datasource: {
-    url: process.env.DATABASE_URL || 'postgresql://postgres:postgres@localhost:5432/pep_db?schema=public',
-  },
-})
+// Prisma 7 reads DATABASE_URL from environment automatically
+// No additional configuration needed here.
+const config = {}
+export default config

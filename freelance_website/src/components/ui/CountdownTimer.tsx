@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useCallback } from 'react'
 import { getTimeRemaining } from '@/lib/utils'
 
 interface CountdownTimerProps {
@@ -10,15 +10,20 @@ interface CountdownTimerProps {
 
 export function CountdownTimer({ expiryDate, variant = 'hero' }: CountdownTimerProps) {
   const [mounted, setMounted] = useState(false)
-  const [time, setTime] = useState(getTimeRemaining(expiryDate))
+  const [time, setTime] = useState(() => getTimeRemaining(expiryDate))
+
+  // Memoize the time calculation to avoid recreating on every render
+  const updateTime = useCallback(() => {
+    setTime(getTimeRemaining(expiryDate))
+  }, [expiryDate])
 
   useEffect(() => {
     setMounted(true)
-    const timer = setInterval(() => {
-      setTime(getTimeRemaining(expiryDate))
-    }, 1000)
+    // Initial calculation
+    updateTime()
+    const timer = setInterval(updateTime, 1000)
     return () => clearInterval(timer)
-  }, [expiryDate])
+  }, [updateTime])
 
   if (!mounted) {
     // Return empty but exact shaped skeleton to prevent layout shift
@@ -43,22 +48,23 @@ export function CountdownTimer({ expiryDate, variant = 'hero' }: CountdownTimerP
       {blocks.map((block, i) => (
         <div key={block.label} className="flex items-center gap-2 sm:gap-3">
           <div className="text-center">
+            {/* MODIFIED FOR BOOKING/FORM FIX - Better countdown styling with cyan accent */}
             <div
-              className={`rounded-lg font-bold tabular-nums ${
+              className={`rounded-xl font-bold tabular-nums shadow-lg ${
                 isHero
-                  ? 'bg-white/15 backdrop-blur-md text-white w-14 h-14 sm:w-16 sm:h-16 text-xl sm:text-2xl'
-                  : 'bg-dark text-white w-12 h-12 sm:w-14 sm:h-14 text-lg sm:text-xl'
+                  ? 'bg-[#0F172A]/60 backdrop-blur-md border border-[#00B4D8]/30 text-white w-14 h-14 sm:w-16 sm:h-16 text-xl sm:text-2xl'
+                  : 'bg-[#0F172A] text-white w-12 h-12 sm:w-14 sm:h-14 text-lg sm:text-xl'
               } flex items-center justify-center`}
               style={{ fontFamily: 'var(--font-mono)' }}
             >
               {String(block.value).padStart(2, '0')}
             </div>
-            <p className={`text-xs mt-1 ${isHero ? 'text-white/70' : 'text-dark/60'}`}>
+            <p className={`text-xs mt-2 font-medium tracking-wide ${isHero ? 'text-[#94A3B8]' : 'text-dark/60'}`}>
               {block.label}
             </p>
           </div>
           {i < blocks.length - 1 && (
-            <span className={`text-xl font-bold ${isHero ? 'text-white/50' : 'text-dark/30'} -mt-4`}>
+            <span className={`text-xl font-bold ${isHero ? 'text-[#00B4D8]/60' : 'text-dark/30'} -mt-4`}>
               :
             </span>
           )}

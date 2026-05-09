@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { verifySignatureAppRouter } from '@upstash/qstash/nextjs'
 import { getLeadConfirmationEmail, getClinicNotificationEmail, getWaitlistWelcomeEmail, sendEmail } from '@/lib/email'
 import { prisma } from '@/lib/prisma'
+import { adminConfig } from '@/lib/config'
+import { logger } from '@/lib/logger'
 
 async function handler(request: NextRequest) {
   try {
@@ -15,16 +17,17 @@ async function handler(request: NextRequest) {
 
       // 2. Send notification to Clinic
       const notification = getClinicNotificationEmail(leadData)
-      await sendEmail({ to: 'moitraaryak@gmail.com', ...notification })
+      const adminEmail = adminConfig.adminEmail()
+      await sendEmail({ to: adminEmail, ...notification })
 
       // 3. Log emails
       await prisma.emailLog.createMany({
         data: [
           { leadId: leadId, type: 'welcome', to: leadData.email, subject: confirmation.subject },
-          { leadId: leadId, type: 'clinic_notification', to: 'moitraaryak@gmail.com', subject: notification.subject },
+          { leadId: leadId, type: 'clinic_notification', to: adminEmail, subject: notification.subject },
         ],
       })
-      console.log(`[JOB] Finished LEAD processing for ${leadId}`)
+      logger.info({ context: 'job_process', message: `Finished LEAD processing for ${leadId}` })
     } 
     
     else if (type === 'WAITLIST') {
@@ -35,12 +38,12 @@ async function handler(request: NextRequest) {
       await prisma.emailLog.create({
         data: { type: 'waitlist_welcome', to: data.email, subject: welcome.subject },
       })
-      console.log(`[JOB] Finished WAITLIST processing for ${entryId}`)
+      logger.info({ context: 'job_process', message: `Finished WAITLIST processing for ${entryId}` })
     }
 
     return NextResponse.json({ success: true })
   } catch (error) {
-    console.error('[JOB ERROR]', error)
+    logger.error({ err: error, context: 'job_process', message: 'Job processing failed' })
     // Return 500 so Qstash queues and retries
     return NextResponse.json({ error: 'Job failed' }, { status: 500 })
   }

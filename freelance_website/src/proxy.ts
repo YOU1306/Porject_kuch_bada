@@ -2,8 +2,10 @@ import { NextRequest, NextResponse } from 'next/server'
 import { Ratelimit } from '@upstash/ratelimit'
 import { Redis } from '@upstash/redis'
 import { jwtVerify } from 'jose'
+import { logger } from '@/lib/logger'
+import { rateLimitConfig, adminConfig } from '@/lib/config'
 
-// Initialize Upstash Redis for Edge (Middleware must use Edge-compatible clients)
+// Initialize Upstash Redis for Edge (Proxy must use Edge-compatible clients)
 const redisToken = process.env.UPSTASH_REDIS_REST_TOKEN
 const redisUrl = process.env.UPSTASH_REDIS_REST_URL
 
@@ -17,15 +19,30 @@ if (redisUrl && redisToken) {
 
   // Define varied rate limits
   ratelimits = {
-    leads: new Ratelimit({ redis, limiter: Ratelimit.slidingWindow(5, '1 m') }),
-    waitlist: new Ratelimit({ redis, limiter: Ratelimit.slidingWindow(3, '1 m') }),
-    aiChat: new Ratelimit({ redis, limiter: Ratelimit.slidingWindow(10, '1 m') }),
-    admin: new Ratelimit({ redis, limiter: Ratelimit.slidingWindow(20, '1 m') }),
-    generic: new Ratelimit({ redis, limiter: Ratelimit.slidingWindow(60, '1 m') }),
+    leads: new Ratelimit({ 
+      redis, 
+      limiter: Ratelimit.slidingWindow(rateLimitConfig.leads.limit, rateLimitConfig.leads.window) 
+    }),
+    waitlist: new Ratelimit({ 
+      redis, 
+      limiter: Ratelimit.slidingWindow(rateLimitConfig.waitlist.limit, rateLimitConfig.waitlist.window) 
+    }),
+    aiChat: new Ratelimit({ 
+      redis, 
+      limiter: Ratelimit.slidingWindow(rateLimitConfig.aiChat.limit, rateLimitConfig.aiChat.window) 
+    }),
+    admin: new Ratelimit({ 
+      redis, 
+      limiter: Ratelimit.slidingWindow(rateLimitConfig.admin.limit, rateLimitConfig.admin.window) 
+    }),
+    generic: new Ratelimit({ 
+      redis, 
+      limiter: Ratelimit.slidingWindow(rateLimitConfig.generic.limit, rateLimitConfig.generic.window) 
+    }),
   }
 }
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl
   const ip = request.headers.get('x-forwarded-for') || '127.0.0.1'
   
@@ -37,18 +54,14 @@ export async function middleware(request: NextRequest) {
   response.headers.set('X-Frame-Options', 'DENY')
   response.headers.set('X-XSS-Protection', '1; mode=block')
 
-  // Log incoming request method, route, and ID
-  // Note: Measuring latency strictly in Next.js middleware is complex due to the Edge runtime streams, 
-  // so we log the initiation event here.
-  console.log(JSON.stringify({
-    level: 'INFO',
-    time: new Date().toISOString(),
+  // Log incoming request
+  logger.info({
     type: 'request',
     method: request.method,
     url: request.nextUrl.pathname,
     ip,
-    requestId
-  }))
+    requestId,
+  })
 
   // 2. BOT PROTECTION
   const userAgent = request.headers.get('user-agent') || ''
@@ -84,8 +97,8 @@ export async function middleware(request: NextRequest) {
 
   // 4. ADMIN AUTHENTICATION (JOSE JWT)
   if ((pathname.startsWith('/admin') && pathname !== '/admin/login') || pathname.startsWith('/api/admin')) {
-    const authCookie = request.cookies.get('admin_jwt')
-    const secretKey = process.env.JWT_SECRET
+    const authCookie = request.cookies.get(adminConfig.cookie.name)
+    const secretKey = adminConfig.jwtSecret()
 
     if (!authCookie || !authCookie.value) {
       return getUnauthorizedResponse(pathname, request.url)
@@ -97,7 +110,7 @@ export async function middleware(request: NextRequest) {
       await jwtVerify(authCookie.value, secret)
       // Valid token, proceed
     } catch (err) {
-      console.error('JWT Verification failed:', err)
+      logger.error({ err, context: 'jwt_verification_failed', pathname })
       return getUnauthorizedResponse(pathname, request.url)
     }
   }

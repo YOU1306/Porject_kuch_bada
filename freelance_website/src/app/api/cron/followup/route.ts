@@ -1,7 +1,9 @@
+// MODIFIED FOR BOOKING/FORM FIX - Fixed hardcoded email
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { sendEmail, getAbandonedFollowupEmail } from '@/lib/email';
 import { verifyCronAuth } from '@/lib/cron-auth';
+import { adminConfig } from '@/lib/config';
 
 export async function GET(request: NextRequest) {
   if (!verifyCronAuth(request)) {
@@ -32,8 +34,9 @@ export async function GET(request: NextRequest) {
         });
 
         // 2. Alert Clinic
+        // MODIFIED FOR BOOKING/FORM FIX - Use adminConfig instead of hardcoded email
         await sendEmail({
-          to: 'moitraaryak@gmail.com',
+          to: adminConfig.adminEmail(),
           subject: `⚠️ Lead not contacted — ${lead.firstName} ${lead.lastName} — ${lead.service || 'General'} — 4 hrs ago`,
           html: `Please manually follow up with ${lead.firstName} at ${lead.phone || lead.email}.`,
         });
@@ -50,8 +53,10 @@ export async function GET(request: NextRequest) {
     }
 
     return NextResponse.json({ success: true, message: 'Followups processed' });
-  } catch (error: any) {
+  } catch (error: unknown) {
+    // MODIFIED FOR BOOKING/FORM FIX - Better error handling
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error'
     console.error('Error processing followups:', error);
-    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+    return NextResponse.json({ success: false, error: errorMessage }, { status: 500 });
   }
 }

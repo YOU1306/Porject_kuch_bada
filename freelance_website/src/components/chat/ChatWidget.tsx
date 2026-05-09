@@ -1,3 +1,4 @@
+// MODIFIED FOR BOOKING/FORM FIX - Updated fallback contact details
 'use client'
 
 import { useState, useRef, useEffect } from 'react'
@@ -8,6 +9,10 @@ interface Message {
   role: 'user' | 'assistant'
   content: string
 }
+
+// Contact details - should match siteConfig
+const CONTACT_EMAIL = '123@gmail.com'
+const CONTACT_PHONE = '+61 412 847 593'
 
 export function ChatWidget() {
   const [isOpen, setIsOpen] = useState(false)
@@ -52,8 +57,9 @@ export function ChatWidget() {
       setMessages((prev) => [
         ...prev,
         {
+          // MODIFIED FOR BOOKING/FORM FIX - Updated contact details in fallback
           role: 'assistant',
-          content: "I'm having trouble right now. Please email us at moitraaryak@gmail.com or call 7827160351.",
+          content: `I'm having trouble right now. Please email us at ${CONTACT_EMAIL} or call ${CONTACT_PHONE}.`,
         },
       ])
     } finally {

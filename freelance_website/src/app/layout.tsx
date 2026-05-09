@@ -82,9 +82,11 @@ export default function RootLayout({
           `}
         </Script>
       </head>
+      {/* MODIFIED FOR BOOKING/FORM FIX - suppressHydrationWarning prevents browser extension attribute warnings */}
       <body
         className="min-h-screen flex flex-col bg-light-bg text-dark antialiased"
         style={{ fontFamily: 'var(--font-body)' }}
+        suppressHydrationWarning
       >
         <a href="#main-content" className="skip-link">
           Skip to main content

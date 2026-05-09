@@ -1,9 +1,14 @@
+// MODIFIED FOR BOOKING/FORM FIX - Updated phone number and tel: link
 'use client'
 
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { Menu, X, Phone } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
+
+// Australian phone number - should match siteConfig
+const CONTACT_PHONE = '+61 412 847 593'
+const CONTACT_PHONE_HREF = 'tel:+61412847593'
 
 const navLinks = [
   { href: '/services', label: 'Services' },
@@ -59,13 +64,14 @@ export function Header() {
 
           {/* Right side: Phone + CTA */}
           <div className="flex items-center gap-3">
+            {/* MODIFIED FOR BOOKING/FORM FIX - Proper tel: link with Australian number */}
             <a
-              href="tel:7827160351"
+              href={CONTACT_PHONE_HREF}
               className="hidden md:flex items-center gap-1.5 text-sm text-muted hover:text-primary transition-colors"
-              aria-label="Call us at 7827160351"
+              aria-label={`Call us at ${CONTACT_PHONE}`}
             >
               <Phone className="w-4 h-4" />
-              <span>7827160351</span>
+              <span>{CONTACT_PHONE}</span>
             </a>
             <Link
               href="/book"
@@ -107,12 +113,13 @@ export function Header() {
                   {link.label}
                 </Link>
               ))}
+              {/* MODIFIED FOR BOOKING/FORM FIX - Mobile phone link with proper tel: format */}
               <a
-                href="tel:7827160351"
+                href={CONTACT_PHONE_HREF}
                 className="flex items-center gap-2 px-4 py-3 text-base font-medium text-muted hover:text-primary transition-colors"
               >
                 <Phone className="w-5 h-5" />
-                7827160351
+                {CONTACT_PHONE}
               </a>
             </nav>
           </motion.div>

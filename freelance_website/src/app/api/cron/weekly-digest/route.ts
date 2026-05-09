@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { sendEmail, getAdminWeeklyDigestEmail } from '@/lib/email';
 import { verifyCronAuth } from '@/lib/cron-auth';
+import { adminConfig } from '@/lib/config';
+import { logger } from '@/lib/logger';
 
 export async function GET(request: NextRequest) {
   if (!verifyCronAuth(request)) {
@@ -63,14 +65,17 @@ export async function GET(request: NextRequest) {
     const digest = getAdminWeeklyDigestEmail(stats);
     
     await sendEmail({
-      to: 'moitraaryak@gmail.com', // Admin Email
+      to: adminConfig.adminEmail(),
       subject: digest.subject,
       html: digest.html,
     });
 
+    logger.info({ context: 'weekly_digest', message: 'Weekly digest sent successfully' });
+
     return NextResponse.json({ success: true, message: 'Weekly digest sent' });
-  } catch (error: any) {
-    console.error('Error sending weekly digest:', error);
-    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : 'Unknown error';
+    logger.error({ err: error, context: 'weekly_digest', message });
+    return NextResponse.json({ success: false, error: message }, { status: 500 });
   }
 }

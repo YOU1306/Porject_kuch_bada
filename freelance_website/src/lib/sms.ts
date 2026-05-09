@@ -1,5 +1,7 @@
 import twilio from 'twilio';
 import { prisma } from './prisma';
+import { logger, logError } from './logger';
+import { smsConfig } from './config';
 
 // Initialize but handle missing keys gracefully for development
 let twilioClient: twilio.Twilio | null = null;
@@ -11,7 +13,7 @@ try {
     twilioClient = twilio(accountSid, authToken);
   }
 } catch (error) {
-  console.warn('Failed to initialize Twilio client:', error);
+  logger.warn({ context: 'sms_init', message: 'Failed to initialize Twilio client', error });
 }
 
 export async function sendSms({ to, message }: { to: string; message: string }) {
@@ -26,28 +28,27 @@ export async function sendSms({ to, message }: { to: string; message: string }) 
         isTestModeActive = settings.testMode;
       }
     } catch (dbError) {
-      console.warn('Could not contact DB for SiteSetting testMode override.', dbError);
+      logger.warn({ context: 'sms_send', message: 'Could not contact DB for SiteSetting testMode override', error: dbError });
     }
 
     let finalTo = to;
     let finalMessage = message;
 
     if (isTestModeActive) {
-      console.log('TEST MODE ACTIVE - Routing SMS to developer number');
-      finalTo = '7827160351';
+      logger.info({ context: 'sms_send', message: 'TEST MODE ACTIVE - Routing SMS to test recipient' });
+      finalTo = smsConfig.testModeRecipient();
       finalMessage = `[TEST MODE] Intended for ${to}: ${message}`;
     }
 
     // Attempt to dispatch
     if (!twilioClient) {
-      console.log(`[SMS STUB] To: ${finalTo}`);
-      console.log(`[SMS STUB] Body: ${finalMessage}`);
-      return { success: true, stub: true };
+      logger.info({ context: 'sms_send', message: `[SMS STUB] To: ${finalTo}, Body: ${finalMessage}` });
+      return { success: true, stub: true, isTestMode: isTestModeActive, finalTo };
     }
 
     const fromNumber = process.env.TWILIO_PHONE_NUMBER;
     if (!fromNumber) {
-      console.warn('TWILIO_PHONE_NUMBER is not set, skipping actual send.');
+      logger.info({ context: 'sms_send', message: 'TWILIO_PHONE_NUMBER is not set, skipping actual send.' });
       return { success: false, error: 'TWILIO_PHONE_NUMBER missing' };
     }
 
@@ -57,11 +58,11 @@ export async function sendSms({ to, message }: { to: string; message: string }) 
       to: finalTo,
     });
 
-    console.log(`SMS dispatched payload SID: ${result.sid}`);
-    return { success: true, data: result, isTestMode: isTestModeActive };
+    logger.info({ context: 'sms_send', message: 'SMS sent successfully', to: finalTo });
+    return { success: true, data: result, isTestMode: isTestModeActive, finalTo };
 
   } catch (err) {
-    console.error('Error sending SMS:', err);
+    logError(err, { to, message, context: 'sms_send' });
     return { success: false, error: err };
   }
 }
